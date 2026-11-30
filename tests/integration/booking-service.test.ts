@@ -461,6 +461,24 @@ describe("booking service", () => {
   });
 
   describe("double booking", () => {
+    it("never waits on a stuck conflicting booking for long: 'just taken' instead", async () => {
+      // Another transaction inserted an overlapping booking and never finishes. Each
+      // attempt waits at most BOOKING_LOCK_TIMEOUT (2 s); after the retries, the time
+      // is as good as taken. Without the bound the customer would wait for ever.
+      // It ends at 10:45 with clean-up until 11:00, so a 10:45 booking clashes in the index only.
+      const hold = await holdConflict(bookingValues(a, at("10:00")));
+      const started = Date.now();
+      try {
+        expect(await book(at("10:45"))).toEqual({
+          ok: false,
+          error: { code: "slot_taken", message: "That time was just taken. Pick another time." },
+        });
+        expect(Date.now() - started).toBeLessThan(12_000);
+      } finally {
+        await hold.release();
+      }
+    });
+
     it("lets exactly one of several simultaneous bookings for one slot win", async () => {
       const results = await Promise.all(Array.from({ length: 5 }, () => book(at("11:00"))));
       const winners = results.filter((r) => r.ok);
