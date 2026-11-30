@@ -104,6 +104,21 @@ export type BookingInsert = {
   aiConversationId: string | null;
 };
 
+/**
+ * Booking transactions wait at most this long for another transaction's lock
+ * (then fail with 55P03 and the service retries). Inserts racing for one slot
+ * wait on each other's rows in the exclusion index; Postgres usually breaks such
+ * a cycle as a deadlock (40P01) within deadlock_timeout, but under a pile-up a
+ * request was seen waiting 20 s and more. A customer gets an answer quickly
+ * either way.
+ */
+export const BOOKING_LOCK_TIMEOUT = "2s";
+
+/** Bound lock waits for the rest of this transaction (see BOOKING_LOCK_TIMEOUT). */
+export async function boundLockWaits(tx: Transaction): Promise<void> {
+  await tx.execute(sql.raw(`set local lock_timeout = '${BOOKING_LOCK_TIMEOUT}'`));
+}
+
 export function bookingStore(tx: Transaction, businessId: string) {
   return {
     businessId,

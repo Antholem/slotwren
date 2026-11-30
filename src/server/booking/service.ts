@@ -188,10 +188,15 @@ function invalid(error: z.ZodError): Result<never, BookingError> {
  * Two transactions inserting overlapping bookings at the same moment can each
  * wait on the other's uncommitted row in the exclusion index, and Postgres
  * aborts one with a deadlock (40P01) instead of 23P01. Run it again: the retry
- * sees the winner's committed booking and is refused as "just taken". After a
+ * sees the winner's committed booking and is refused as "just taken". A wait
+ * longer than BOOKING_LOCK_TIMEOUT (55P03) is retried the same way. After a
  * short random wait, growing with each attempt, so two losers don't collide again.
  */
-const isDeadlock = (error: unknown) => pgError(error).code === "40P01";
+const isDeadlock = (error: unknown) => {
+  const { code } = pgError(error);
+  // 55P03: waited longer than BOOKING_LOCK_TIMEOUT (a pile-up Postgres didn't break as a deadlock).
+  return code === "40P01" || code === "55P03";
+};
 
 /** 10–40 ms on the first retry, 20–80 on the second, … */
 export const deadlockBackoffMs = (attempt: number, random = Math.random) =>
@@ -357,6 +362,8 @@ export async function createBooking(
         if (isDeadlock(error)) await waitBeforeRetry(attempt);
         continue;
       }
+      // Still waiting on someone else's booking for that time after every retry: it's taken.
+      if (pgError(error).code === "55P03") return err("slot_taken", BOOKING_MESSAGES.taken);
       return settleError(error);
     }
   }

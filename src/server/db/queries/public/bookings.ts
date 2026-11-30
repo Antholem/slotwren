@@ -4,7 +4,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 
 import { adminQuery, type TenantScoped, tenantLookup } from "../../admin";
 import { manageTokens } from "../../schema";
-import { type BookingStore, bookingStore } from "../booking-store";
+import { type BookingStore, bookingStore, boundLockWaits } from "../booking-store";
 
 /*
  * Booking writes without a signed-in user: the public page, the embed, the AI
@@ -18,7 +18,10 @@ export function withPublicBookings<T>(
   work: (store: BookingStore) => Promise<T>,
 ): Promise<T> {
   const run = adminQuery((db, args: TenantScoped) =>
-    db.transaction((tx) => work(bookingStore(tx, args.businessId))),
+    db.transaction(async (tx) => {
+      await boundLockWaits(tx);
+      return work(bookingStore(tx, args.businessId));
+    }),
   );
   return run({ businessId });
 }

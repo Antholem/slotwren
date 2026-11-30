@@ -302,6 +302,9 @@ pnpm test:e2e --workers=1` (CI also uses one worker; the dev machine stalls Auth
 - Creating a business via `withRls`: generate the id with `crypto.randomUUID()` and insert
   **without** `.returning()`. A trigger makes the creator the owner, but Postgres checks
   RETURNING against the select policy before that trigger runs (error 42501).
+- Booking transactions set `lock_timeout` to 2 s (`boundLockWaits`, `booking-store.ts`). Inserts
+  racing for one slot can wait on each other in the exclusion index for 20 s and more without
+  Postgres reporting a deadlock; 55P03 is retried like 40P01, then answered "just taken".
 - Under `withRls`, an UPDATE or DELETE that RLS filters out affects 0 rows without an
   error; check the row count. Blocked INSERTs and missing column grants raise 42501.
 - Env keys for unbuilt features (AI, Resend, Stripe, Inngest, Upstash) are optional

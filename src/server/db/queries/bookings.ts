@@ -1,7 +1,7 @@
 import "server-only";
 
 import { type RlsClaims, withRls } from "../client";
-import { type BookingStore, bookingStore } from "./booking-store";
+import { type BookingStore, bookingStore, boundLockWaits } from "./booking-store";
 
 /**
  * Run `work` in one transaction as the signed-in member, so RLS applies on top
@@ -14,5 +14,8 @@ export function withMemberBookings<T>(
   businessId: string,
   work: (store: BookingStore) => Promise<T>,
 ): Promise<T> {
-  return withRls(claims, (tx) => work(bookingStore(tx, businessId)));
+  return withRls(claims, async (tx) => {
+    await boundLockWaits(tx);
+    return work(bookingStore(tx, businessId));
+  });
 }
