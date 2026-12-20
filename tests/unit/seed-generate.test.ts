@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 
-import { generateLumenData } from "../../scripts/seed/generate";
+import { generateLumenData } from "../../src/server/demo/seed/generate";
 import {
   BUSINESS,
   CUSTOMERS,
@@ -9,7 +9,7 @@ import {
   PAST_BOOKING_TARGET,
   SERVICES,
   UPCOMING_BOOKING_TARGET,
-} from "../../scripts/seed/lumen-studio";
+} from "../../src/server/demo/seed/lumen-studio";
 import { BOOKING_CODE_PATTERN } from "@/server/booking/codes";
 
 const tz = BUSINESS.timezone;

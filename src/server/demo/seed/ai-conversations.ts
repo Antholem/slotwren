@@ -9,11 +9,11 @@
  * turns as the model's response messages (tool calls and results), and
  * Confirm / hand-off rows with their data parts, so the transcript view, the
  * outcome filters and the token usage all read them like real chats. Pure:
- * seed.ts inserts the result.
+ * seed-lumen.ts inserts the result.
  */
-import { formatInZone } from "../../src/lib/dates";
-import { nextDate, zonedInstant, zonedParts } from "../../src/lib/time-off";
-import { gmtOffset } from "../../src/lib/timezones";
+import { formatInZone } from "../../../lib/dates";
+import { nextDate, zonedInstant, zonedParts } from "../../../lib/time-off";
+import { gmtOffset } from "../../../lib/timezones";
 
 import type { GeneratedBooking, GeneratedTimeOff } from "./generate";
 import { BUSINESS, HOURS, SERVICES, type ServiceKey, type StaffKey } from "./lumen-studio";

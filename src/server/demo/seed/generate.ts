@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { addDays, addMinutes, differenceInCalendarDays } from "date-fns";
 
-import { generateBookingCode } from "../../src/server/booking/codes";
+import { generateBookingCode } from "../../booking/codes";
 
 import {
   BUSINESS,
