@@ -30,7 +30,7 @@ test("Try the live demo signs straight in to Lumen Studio, with the demo banner"
   const banner = page.getByRole("region", { name: "Demo" });
   await expect(banner).toContainText("You’re exploring a demo");
   await expect(banner).toContainText("data resets nightly");
-  await expect(page.getByText("Lumen Studio").first()).toBeVisible();
+  await expect(page.getByText("Lumen Studio").filter({ visible: true }).first()).toBeVisible();
   await expectNoAxeViolations(page);
 
   // On every dashboard page, light and dark.
