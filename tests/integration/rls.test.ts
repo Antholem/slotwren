@@ -130,6 +130,7 @@ async function fillTenant(f: Fixture, startsAt: Date) {
     stripePriceId: "price_test",
     status: "active",
     currentPeriodEnd: new Date("2030-01-01T00:00:00Z"),
+    lastEventAt: new Date(),
   });
   await db.insert(schema.staffInvites).values({
     businessId,

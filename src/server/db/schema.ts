@@ -642,6 +642,11 @@ export const subscriptions = pgTable("subscriptions", {
   status: subscriptionStatusEnum("status").notNull(),
   currentPeriodEnd: tstz("current_period_end").notNull(),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  // When the Stripe event this row reflects was created: an older event that
+  // arrives late never overwrites a newer state (server/billing/sync.ts).
+  lastEventAt: tstz("last_event_at").notNull(),
+  // The latest failed renewal charge; cleared once the subscription is active again.
+  paymentFailedAt: tstz("payment_failed_at"),
   updatedAt: updatedAt(),
 });
 

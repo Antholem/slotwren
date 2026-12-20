@@ -197,6 +197,13 @@
       "when": 1795694689847,
       "tag": "20261126120449_ai_guardrail_events_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797726628784,
+      "tag": "20261220003028_billing_sync",
+      "breakpoints": true
     }
   ]
 }
