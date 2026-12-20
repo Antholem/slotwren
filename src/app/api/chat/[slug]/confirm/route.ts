@@ -45,6 +45,7 @@ const STATUS: Record<ConfirmFailure["error"], number> = {
   used: 410,
   too_late: 422,
   not_active: 422,
+  plan_limit: 422,
   rate_limited: 429,
 };
 

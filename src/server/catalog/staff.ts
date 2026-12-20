@@ -5,6 +5,7 @@ import { z } from "zod";
 import { StaffInviteEmail } from "@/emails/staff-invite";
 import { env } from "@/env";
 import { formatInZone } from "@/lib/dates";
+import { PLAN_LIMITS, STAFF_LIMIT_MESSAGE } from "@/lib/plans";
 import { err, ok, type Result } from "@/lib/result";
 import {
   INVITE_TTL_DAYS,
@@ -15,6 +16,7 @@ import {
 import { generateToken, hashToken } from "@/server/booking/tokens";
 import type { RlsClaims } from "@/server/db/client";
 import { isUniqueViolation, pgError } from "@/server/db/errors";
+import { getStaffSeats } from "@/server/db/queries/billing";
 import { staffNameFor } from "@/server/db/queries/onboarding";
 import {
   acceptInvite as acceptInviteRow,
@@ -56,6 +58,20 @@ function invalid(error: z.ZodError) {
   return err("invalid_input", first ?? "Check the highlighted fields.", fieldErrors);
 }
 
+/**
+ * Whether the plan has a seat for one more person (Free: 1). `staffId`: someone
+ * already on the team, who needs no new seat if they hold one. Over the limit
+ * after a downgrade, everyone stays and can be edited; only adding is refused.
+ */
+async function seatAvailable(actor: Actor, staffId?: string): Promise<boolean> {
+  const seats = await getStaffSeats(actor.claims, actor.businessId, { now: new Date(), staffId });
+  if (!seats) return false;
+  const limit = PLAN_LIMITS[seats.plan].staff;
+  return limit === null || seats.seated || seats.others < limit;
+}
+
+const staffLimit = () => err("plan_limit", STAFF_LIMIT_MESSAGE);
+
 const badServices = () =>
   err("invalid_services", "Pick services from your menu.", {
     serviceIds: ["Pick services from your menu."],
@@ -66,13 +82,17 @@ export async function saveStaff(
   input: unknown,
   staffId?: string,
 ): Promise<
-  Result<{ id: string }, "forbidden" | "invalid_input" | "invalid_services" | "not_found">
+  Result<
+    { id: string },
+    "forbidden" | "invalid_input" | "invalid_services" | "not_found" | "plan_limit"
+  >
 > {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
   if (staffId !== undefined && !idSchema.safeParse(staffId).success)
     return err("not_found", NOT_FOUND);
   const parsed = staffFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  if (parsed.data.active && !(await seatAvailable(actor, staffId))) return staffLimit();
 
   try {
     if (staffId) {
@@ -96,7 +116,8 @@ type InviteError =
   | "invalid_services"
   | "not_found"
   | "already_on_team"
-  | "already_invited";
+  | "already_invited"
+  | "plan_limit";
 
 function newInvite() {
   const token = generateToken();
@@ -144,6 +165,7 @@ export async function inviteStaff(
   const parsed = inviteFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const values = parsed.data;
+  if (!(await seatAvailable(actor))) return staffLimit();
 
   const existing = await emailOnTeam(actor.claims, actor.businessId, values.email);
   if (existing === "member") {
@@ -177,6 +199,7 @@ export async function inviteExistingStaff(
   const parsed = inviteExistingSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { email } = parsed.data;
+  if (!(await seatAvailable(actor, staffId))) return staffLimit();
 
   if ((await emailOnTeam(actor.claims, actor.businessId, email)) === "member") {
     return err("already_on_team", ALREADY_ON_TEAM, { email: [ALREADY_ON_TEAM] });

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { BOOKINGS_PAUSED_MESSAGE } from "@/lib/plans";
 import { err, ok, type Result } from "@/lib/result";
 import { nextDate, zonedInstant } from "@/lib/time-off";
 import { isValidTimeZone } from "@/lib/timezones";
@@ -66,7 +67,8 @@ export type BookingError =
   | "slot_taken"
   | "not_active"
   | "too_late"
-  | "too_early";
+  | "too_early"
+  | "plan_limit";
 
 export const BOOKING_MESSAGES = {
   serviceGone: "That service isn't available to book any more.",
@@ -277,6 +279,10 @@ export async function createBooking(
     // "Bookable online" off still lets the team book it by hand.
     if (!context || context.service.archived || (!member && !context.service.active)) {
       throw new Rollback(err("not_found", BOOKING_MESSAGES.serviceGone));
+    }
+    // Free: online booking pauses at the month's limit; the team can still book by hand.
+    if (!member && !(await store.onlineBookingAllowed(now))) {
+      throw new Rollback(err("plan_limit", BOOKINGS_PAUSED_MESSAGE));
     }
     const slot = slotAt(context, {
       staffId: values.staffId,

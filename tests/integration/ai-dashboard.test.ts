@@ -148,6 +148,7 @@ describe("AI receptionist dashboard", () => {
         bookingValues(a, new Date(Date.now() + 3 * DAY), {
           source: "ai",
           aiConversationId: bookedId,
+          customerName: "Ana S.", // what she typed; her record says "Ana Santos"
         }),
       )
       .returning();
@@ -190,6 +191,10 @@ describe("AI receptionist dashboard", () => {
       email: "liam@example.com",
       message: "Is there parking?",
     });
+    await db
+      .update(schema.aiConversations)
+      .set({ customerId: a.customer.id })
+      .where(eq(schema.aiConversations.id, handedId));
     await conversation(a, "nothing", [
       { role: "user", content: "How much is a haircut?" },
       { role: "assistant", content: "$35." },
@@ -234,13 +239,13 @@ describe("AI receptionist dashboard", () => {
     const booked = rows.find((r) => r.id === ids.booked)!;
     expect(booked).toMatchObject({
       firstQuestion: "Anything Saturday?",
-      customerName: "Ana Santos", // the booking's customer
+      customerName: "Ana S.", // the name entered on the booking, not the record's
       customerId: a.customer.id,
       messageCount: 3,
       openQuestion: true,
     });
     expect(rows.find((r) => r.id === ids.handed)).toMatchObject({
-      customerName: "Liam Ortiz", // the visitor's name from the hand-off
+      customerName: "Liam Ortiz", // the hand-off's name, though it matched Ana's record
       openQuestion: true,
     });
     const started = rows.map((r) => r.startedAt.getTime());

@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, UserPlus, Users } from "lucide-react";
+import Link from "next/link";
 import { Fragment, useId, useMemo, useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +29,8 @@ type Props = {
   staff: DashboardStaff[];
   services: ServiceOption[];
   canEdit: boolean;
+  /** Free and its seats are taken: the limit, to say so. Null otherwise. */
+  seatLimit: number | null;
   timezone: string;
   slotIntervalMin: number;
   openingHours: OpeningRange[] | null;
@@ -50,7 +53,7 @@ const AVATAR = {
 type SheetState =
   { open: false } | { open: true; staffId: string | null; draft?: StaffFormInput; error?: string };
 
-export function StaffView({ staff, services, canEdit, ...schedule }: Props) {
+export function StaffView({ staff, services, canEdit, seatLimit, ...schedule }: Props) {
   const context: ScheduleContext = useMemo(
     () => ({
       timezone: schedule.timezone,
@@ -122,6 +125,20 @@ export function StaffView({ staff, services, canEdit, ...schedule }: Props) {
           ) : null
         }
       />
+
+      {canEdit && seatLimit !== null && (
+        <p className="rounded-lg border bg-card px-4 py-3 text-body-sm">
+          Free includes {seatLimit === 1 ? "1 staff member" : `${seatLimit} staff members`}. To add
+          your team,{" "}
+          <Link
+            href="/app/settings/billing"
+            className="font-medium underline underline-offset-4 focus-visible:rounded focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            upgrade to Pro
+          </Link>
+          . Everyone on your team now stays.
+        </p>
+      )}
 
       {!canEdit && (
         <p className="rounded-lg bg-info-soft px-4 py-3 text-body-sm text-info-text">

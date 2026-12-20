@@ -68,10 +68,17 @@ const customerIdSql = sql<
   string | null
 >`coalesce(${outer.customerId}, ${firstBooking("customer_id")})`;
 
+/**
+ * The name the customer typed: on the chat's booking, else on its hand-off. The
+ * matched customer record's name (an older spelling, or another person's entry
+ * for that email) is only the fallback.
+ */
 const customerNameSql = sql<string | null>`coalesce(
-  (select c.name from customers c where c.id = ${customerIdSql} and c.business_id = ${outer.businessId}),
+  ${firstBooking("customer_name")},
   ${outer.visitorName},
-  ${firstBooking("customer_name")})`;
+  (select h.name from handoff_requests h where h.conversation_id = ${outer.id}
+    and h.business_id = ${outer.businessId} order by h.created_at limit 1),
+  (select c.name from customers c where c.id = ${customerIdSql} and c.business_id = ${outer.businessId}))`;
 
 const firstQuestionSql = sql<string | null>`(select m.content from ai_messages m
   where m.conversation_id = ${outer.id} and m.business_id = ${outer.businessId}
@@ -128,7 +135,7 @@ function whereFor(
           ${customerNameSql} ilike ${like}
           or ${outer.visitorEmail} ilike ${like}
           or exists (select 1 from customers c where c.id = ${customerIdSql}
-            and c.business_id = ${outer.businessId} and c.email ilike ${like})
+            and c.business_id = ${outer.businessId} and (c.email ilike ${like} or c.name ilike ${like}))
           or exists (select 1 from bookings b where b.ai_conversation_id = ${outer.id}
             and b.business_id = ${outer.businessId} and b.code ilike ${like})
           or exists (select 1 from handoff_requests h where h.conversation_id = ${outer.id}

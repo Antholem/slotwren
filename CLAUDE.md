@@ -9,6 +9,7 @@ Multi-tenant booking SaaS for small service businesses (salons, clinics, tutors,
 - Approved data model and RLS strategy: `docs/proposal-foundation.md`
 - Decision records: `docs/adr/`
 - Auth setup (Google sign-in, local email viewer): `docs/auth-setup.md`
+- Billing setup (Stripe product, webhooks locally and in production): `docs/billing-setup.md`
 
 ## Stack
 
@@ -35,6 +36,7 @@ pnpm dev                 # Next dev server (needs .env.local; see .env.example)
 pnpm db:start            # local Supabase (Docker), minus logflare/vector/edge-runtime/imgproxy/supavisor
 pnpm db:reset            # recreate local DB from supabase/migrations
 pnpm db:seed             # Lumen Studio demo data (idempotent: replaces the demo business)
+pnpm stripe:setup        # Slotwren Pro product + $19/month price in Stripe test mode; prints the price id
 pnpm jobs:dev            # Inngest dev server on :8288 (needs INNGEST_DEV=1 and pnpm dev on :3000)
 pnpm embed:build         # website widget → public/embed.js + embed/v/<hash>.js; fails at 10 kB gzipped
 
@@ -260,6 +262,18 @@ timezone? }`, as JSON from the same origin (`server/same-site.ts`, on every chat
   (empty list: any http(s) site); every other page is `X-Frame-Options: DENY` + `frame-ancestors
 'none'` (`next.config.ts`). Bookings made in it have source `widget`; its chats, channel `widget`.
   Playwright frames it from `tests/support/embed-host.mjs` on :3200.
+- **Billing** (ADR 0006, `docs/billing-setup.md`). Plans and limits: `lib/plans.ts` (Free: 1
+  staff seat, 50 bookings created a month in the business timezone, no AI). The Stripe webhook
+  (`server/billing/webhook.ts` → `db/queries/system/billing.ts`) is the **only** writer of
+  `businesses.plan`: signature on the raw body, event id stored in the same transaction
+  (replays are no-ops), the newest event wins (`subscriptions.last_event_at`, pure rules in
+  `server/billing/sync.ts`). Pro = `active | trialing | past_due`. Checkout and the Portal
+  (`server/billing/checkout.ts`, owners only) just return Stripe URLs; the Stripe customer is
+  created and stored before the first Checkout. Limits block adding, never delete: a seat is
+  an active staff member or one with a pending invite (`db/queries/plan-usage.ts`); only
+  online bookings (page, widget, AI) pause at 50 (`plan_limit`, advisory lock in
+  `bookingStore.onlineBookingAllowed`), the team can still book by hand. Tests use signed
+  fixtures and a fake client (`tests/support/stripe.ts`); CI has no Stripe keys.
 - **Commits.** Small, conventional (`feat(booking): …`, `fix(db): …`, `test: …`,
   `chore: …`, `docs: …`).
 

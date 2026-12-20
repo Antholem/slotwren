@@ -323,6 +323,11 @@ describe("manage tokens", () => {
   describe("across businesses", () => {
     it("a link opens only its own business's booking, even through another's slots API", async () => {
       const created = await booked();
+      // The route checks the link against the real clock: keep it valid whatever today is.
+      await db
+        .update(schema.manageTokens)
+        .set({ expiresAt: new Date("2099-01-01T00:00:00Z") })
+        .where(eq(schema.manageTokens.bookingId, created.id));
       const url = (slug: string) =>
         `http://localhost/api/slots/${slug}?${new URLSearchParams({
           service: a.service.id,
