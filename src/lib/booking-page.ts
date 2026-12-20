@@ -27,6 +27,8 @@ export type PublicBusinessProfile = {
   maxDaysAhead: number;
   /** Opening hours for display ("Open today 9:00 – 18:00"). */
   openingHours: { weekday: number; start: string; end: string }[];
+  /** "Powered by Slotwren" in the footer: on Free, never on Pro (the plan itself stays private). */
+  poweredBy: boolean;
 };
 
 export type PublicService = {

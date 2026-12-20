@@ -252,6 +252,7 @@ describe("public data", () => {
           cancellationWindowHours: 24,
           maxDaysAhead: 60,
           openingHours: [{ weekday: 2, start: "09:00", end: "18:00" }],
+          poweredBy: true,
         },
         services: [{ id: fixture.service.id, name: "Haircut", durationMin: 45, priceCents: 3500 }],
         staff: [

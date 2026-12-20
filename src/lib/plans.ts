@@ -54,4 +54,8 @@ export const STAFF_LIMIT_MESSAGE =
 export const BOOKINGS_PAUSED_MESSAGE =
   "Online booking is paused for this month. Please contact the business to book.";
 
+/** The booking page's notice, shown before the customer starts. */
+export const bookingsPausedNotice = (businessName: string) =>
+  `Online booking is paused this month — please contact ${businessName} to book.`;
+
 export const AI_NEEDS_PRO_MESSAGE = "The AI receptionist is part of the Pro plan.";

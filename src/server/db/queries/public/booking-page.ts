@@ -50,6 +50,7 @@ const loadBookingPage = adminQuery(
         openingHours: sql<
           { weekday: number; start: string; end: string }[]
         >`coalesce(${businesses.settings} -> 'openingHours', '[]'::jsonb)`,
+        poweredBy: sql<boolean>`(${businesses.plan} <> 'pro')`,
       })
       .from(businesses)
       .where(eq(businesses.id, businessId));

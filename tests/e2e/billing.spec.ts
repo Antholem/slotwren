@@ -86,6 +86,14 @@ test("Free at 50 bookings this month: online booking is paused", async ({ page }
   await openBilling(page);
   await expect(page.getByText(/Online booking is paused until/)).toBeVisible();
   await expectNoAxeViolations(page);
+
+  // Customers hear it on the booking page before they start, not only at Confirm.
+  await page.goto(`/b/${fixture.business.slug}`);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Online booking is paused this month" }),
+  ).toContainText(`please contact ${fixture.business.name}`);
+  await expect(page.getByText("Powered by")).toBeVisible();
+  await expectNoAxeViolations(page);
 });
 
 test("Pro: current plan, renewal, and Manage billing", async ({ page }) => {

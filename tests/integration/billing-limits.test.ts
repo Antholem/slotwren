@@ -8,6 +8,8 @@ import { switchAi } from "@/server/catalog/ai";
 import type { Actor } from "@/server/catalog/services";
 import { inviteStaff, saveStaff, type StaffActor } from "@/server/catalog/staff";
 import { getBillingOverview } from "@/server/db/queries/billing";
+import { getBookingPage } from "@/server/db/queries/public/booking-page";
+import { isOnlineBookingPaused } from "@/server/db/queries/public/booking-plan";
 import * as schema from "@/server/db/schema";
 
 import { testUsers } from "../support/auth";
@@ -177,8 +179,12 @@ describe("plan limits and billing actions", () => {
           bookingValues(a, new Date(base - 86_400_000), { status: "cancelled" }),
         ]);
 
+      const paused = () => isOnlineBookingPaused({ businessId: a.business.id, now: new Date() });
+      expect(await paused()).toBe(false);
       const fiftieth = await bookOnline("10:00");
       expect(fiftieth.ok).toBe(true);
+      // The booking page says so before the next customer starts.
+      expect(await paused()).toBe(true);
       const refused = await bookOnline("12:00");
       expect(refused).toMatchObject({ ok: false, error: { code: "plan_limit" } });
       expect(!refused.ok && refused.error.message).toMatch(/paused for this month/);
@@ -229,7 +235,18 @@ describe("plan limits and billing actions", () => {
 
     it("Pro has no limit", async () => {
       await setPlan("pro");
+      expect(await isOnlineBookingPaused({ businessId: a.business.id, now: new Date() })).toBe(
+        false,
+      );
       expect((await bookOnline("13:00")).ok).toBe(true);
+    });
+
+    it('"Powered by Slotwren" shows on Free only', async () => {
+      await setPlan("pro");
+      expect((await getBookingPage(a.business.id))?.business.poweredBy).toBe(false);
+      await setPlan("free");
+      expect((await getBookingPage(a.business.id))?.business.poweredBy).toBe(true);
+      await setPlan("pro");
     });
   });
 

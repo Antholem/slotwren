@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BookingTopBar, BusinessIntro, PoweredBy } from "@/components/booking/booking-layout";
+import {
+  BookingsPausedNotice,
+  BookingTopBar,
+  BusinessIntro,
+  PoweredBy,
+} from "@/components/booking/booking-layout";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { DetailsStep } from "@/components/booking/details-step";
 import { ServiceStep } from "@/components/booking/service-step";
@@ -18,10 +23,12 @@ import {
   parseBookingState,
 } from "@/lib/booking-page";
 import { prettyTime } from "@/lib/hours";
+import { bookingsPausedNotice } from "@/lib/plans";
 import { SLUG_PATTERN } from "@/lib/slug";
 import { zoneClock } from "@/lib/zone-clock";
 import { getNextOpenings } from "@/server/booking/public-slots";
 import { getBookingPage } from "@/server/db/queries/public/booking-page";
+import { isOnlineBookingPaused } from "@/server/db/queries/public/booking-plan";
 import { getPublicBusinessBySlug } from "@/server/db/queries/public/business";
 
 import { bookAction } from "./actions";
@@ -103,6 +110,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[slug]">) {
   const state = parseBookingState(await searchParams, data);
   await connection(); // "now" is per request
   const now = new Date();
+  const paused = await isOnlineBookingPaused({ businessId: data.business.id, now });
 
   const { business } = data;
   const service = data.services.find((s) => s.id === state.serviceId) ?? null;
@@ -183,6 +191,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[slug]">) {
           time: bookingHref(slug, { ...state, step: "time", taken: null }),
         }}
       />
+      {paused && <BookingsPausedNotice message={bookingsPausedNotice(business.name)} />}
       {state.step === "service" && <BusinessIntro business={business} openToday={today} />}
       <main className="flex flex-1 flex-col">{step}</main>
       {chat && (
@@ -192,7 +201,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[slug]">) {
           firstService={data.services[0]?.name ?? null}
         />
       )}
-      <PoweredBy />
+      {business.poweredBy && <PoweredBy />}
     </div>
   );
 }
