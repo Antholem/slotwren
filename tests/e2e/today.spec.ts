@@ -174,6 +174,34 @@ test("a brand-new business gets the welcome and checklist; the profile name show
   expect(errors).toEqual([]);
 });
 
+test("a day with no appointments still shows the customers' AI questions", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectConsoleErrors(page);
+  const { fixture } = await businesses.signInWithBusiness(page, "owner", "quiet");
+  const { db } = businesses;
+  const [chat] = await db
+    .insert(schema.aiConversations)
+    .values({ businessId: fixture.business.id, channel: "page", outcome: "handed_off" })
+    .returning({ id: schema.aiConversations.id });
+  await db.insert(schema.handoffRequests).values({
+    businessId: fixture.business.id,
+    conversationId: chat!.id,
+    customerId: fixture.customer.id, // matched by email: the record's name must not show
+    name: "Rosa Diaz",
+    email: "rosa@example.com",
+    message: "Do you do beard trims?",
+  });
+
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "No appointments today" })).toBeVisible();
+  const card = page.getByRole("region", { name: "AI receptionist today" });
+  await expect(card.getByText("1 question for the team")).toBeVisible();
+  await expect(card.getByText(/Do you do beard trims\?.*Rosa Diaz/)).toBeVisible();
+  await expect(card.getByText(fixture.customer.name)).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  expect(errors).toEqual([]);
+});
+
 test.describe("dark", () => {
   test.use({ colorScheme: "dark" });
 

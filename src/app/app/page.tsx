@@ -72,6 +72,8 @@ async function Today() {
     ...data.appointments.map((a) => localSpan(a, day, zone)),
   ]);
   const staffNames = new Map(data.staff.map((s) => [s.id, s]));
+  // A quiet day still shows the customers' questions (and any chats so far).
+  const showAi = !!data.ai && (data.ai.openQuestions > 0 || data.ai.conversations > 0);
 
   return (
     <PageBody label="Today">
@@ -102,9 +104,14 @@ async function Today() {
             firstBooking={!data.hasBookings}
             owner={owner}
             newBooking={newBooking}
-            className={data.setup ? undefined : "lg:col-span-2"}
+            className={data.setup || showAi ? undefined : "lg:col-span-2"}
           />
-          {data.setup && <SetupChecklist setup={data.setup} url={url} />}
+          {(data.setup || showAi) && (
+            <div className="flex flex-col gap-6">
+              {data.setup && <SetupChecklist setup={data.setup} url={url} />}
+              {showAi && <AiCard ai={data.ai!} zone={zone} />}
+            </div>
+          )}
         </div>
       ) : (
         <TodayBoard
