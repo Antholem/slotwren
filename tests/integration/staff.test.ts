@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { INVITE_TTL_DAYS } from "@/lib/validation/staff";
@@ -48,6 +48,11 @@ describe("staff and invites", () => {
   beforeAll(async () => {
     a = await createFixtureBusiness(db);
     b = await createFixtureBusiness(db);
+    // Teams of more than one are Pro (the Free limit: tests/integration/billing-limits.test.ts).
+    await db
+      .update(schema.businesses)
+      .set({ plan: "pro" })
+      .where(inArray(schema.businesses.id, [a.business.id, b.business.id]));
     const [ownerUserA, staffUserA, ownerUserB] = await Promise.all([
       users.create("team-owner-a"),
       users.create("team-staff-a"),

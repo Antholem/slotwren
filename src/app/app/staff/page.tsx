@@ -3,7 +3,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PageBody } from "@/components/dashboard/page-header";
+import { PLAN_LIMITS } from "@/lib/plans";
 import { getDashboardContext } from "@/server/auth/dashboard";
+import { getStaffSeats } from "@/server/db/queries/billing";
 import { listServices } from "@/server/db/queries/services";
 import { listStaff } from "@/server/db/queries/staff";
 
@@ -23,16 +25,20 @@ async function Staff() {
   await connection(); // "upcoming time off" depends on the current time
   const { claims, business, role } = await getDashboardContext();
   const now = new Date();
-  const [staff, services] = await Promise.all([
+  const [staff, services, seats] = await Promise.all([
     listStaff(claims, business.id, now),
     listServices(claims, business.id),
+    getStaffSeats(claims, business.id, { now }),
   ]);
+  const limit = seats ? PLAN_LIMITS[seats.plan].staff : null;
 
   return (
     <StaffView
       staff={staff}
       services={services.filter((s) => !s.archivedAt).map((s) => ({ id: s.id, name: s.name }))}
       canEdit={role === "owner"}
+      // Free: the one seat is taken (adding someone is refused on the server too).
+      seatLimit={limit !== null && seats!.others >= limit ? limit : null}
       timezone={business.timezone}
       slotIntervalMin={business.slotIntervalMin}
       openingHours={business.openingHours}

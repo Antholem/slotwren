@@ -4,9 +4,12 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
+import { monthWindow } from "@/lib/ai-guardrails";
+import { PLAN_LIMITS } from "@/lib/plans";
 import type { BookingStatus, SlotBusiness, SlotService, SlotStaff } from "@/server/booking/slots";
 
 import type { Transaction } from "../client";
+import { bookingsCreatedIn } from "./plan-usage";
 import {
   availabilityRules,
   bookingEvents,
@@ -122,6 +125,26 @@ export async function boundLockWaits(tx: Transaction): Promise<void> {
 export function bookingStore(tx: Transaction, businessId: string) {
   return {
     businessId,
+
+    /**
+     * Whether the plan lets one more booking in online this month (Free: 50,
+     * src/lib/plans.ts). Takes a per-business advisory lock for the rest of the
+     * transaction first, so two customers can't both take the 50th.
+     */
+    async onlineBookingAllowed(now: Date): Promise<boolean> {
+      const [business] = await tx
+        .select({ plan: businesses.plan, timezone: businesses.timezone })
+        .from(businesses)
+        .where(eq(businesses.id, businessId));
+      if (!business) return false;
+      const limit = PLAN_LIMITS[business.plan].monthlyBookings;
+      if (limit === null) return true;
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`booking-quota:${businessId}`}, 0))`,
+      );
+      const used = await bookingsCreatedIn(tx, businessId, monthWindow(now, business.timezone));
+      return used < limit;
+    },
 
     /** The rules a change is checked against (cancellation window). */
     async rules(): Promise<{ cancellationWindowHours: number } | null> {

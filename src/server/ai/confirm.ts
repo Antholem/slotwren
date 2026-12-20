@@ -166,6 +166,7 @@ const FAILURE_FOR: Record<BookingError, Failure["error"]> = {
   forbidden: "not_found",
   invalid_input: "bad_request",
   too_early: "bad_request",
+  plan_limit: "plan_limit",
 };
 
 /** The booked card: what, when, the code, and add-to-calendar links. */

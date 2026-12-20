@@ -130,6 +130,7 @@ export type ConfirmFailure = {
     | "slot_taken"
     | "too_late"
     | "not_active"
+    | "plan_limit"
     | "rate_limited";
   message: string;
   /** slot_taken: fresh times to choose from instead. */

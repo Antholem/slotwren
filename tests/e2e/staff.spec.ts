@@ -23,7 +23,7 @@ test("invite → accept in a second browser → staff sees read-only Services", 
 }) => {
   test.setTimeout(180_000);
   const ownerErrors = collectConsoleErrors(page);
-  const { fixture } = await businesses.signInWithBusiness(page, "owner", "staff");
+  const { fixture } = await businesses.signInWithBusiness(page, "owner", "staff", { plan: "pro" });
   const businessName = fixture.business.name;
 
   // Owner invites Sam, offering Haircut
@@ -121,7 +121,7 @@ test("invite → accept in a second browser → staff sees read-only Services", 
 
 test("an owner revokes a pending invite and the link stops working", async ({ page, browser }) => {
   test.setTimeout(120_000);
-  await businesses.signInWithBusiness(page, "owner", "revoke");
+  await businesses.signInWithBusiness(page, "owner", "revoke", { plan: "pro" });
   await page.goto("/app/staff");
 
   await page.getByRole("button", { name: "Invite staff" }).click();
@@ -161,7 +161,7 @@ test("an invitee who signs in on another device still joins the team", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
-  const { fixture } = await businesses.signInWithBusiness(page, "owner", "device");
+  const { fixture } = await businesses.signInWithBusiness(page, "owner", "device", { plan: "pro" });
   await page.goto("/app/staff");
   await page.getByRole("button", { name: "Invite staff" }).click();
   const dialog = page.getByRole("dialog");

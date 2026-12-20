@@ -19,7 +19,12 @@ export function liveBusinesses() {
 
   return {
     db,
-    async signInWithBusiness(page: Page, role: "owner" | "staff", label = "e2e") {
+    async signInWithBusiness(
+      page: Page,
+      role: "owner" | "staff",
+      label = "e2e",
+      { plan = "free" }: { plan?: "free" | "pro" } = {},
+    ) {
       const email = uniqueEmail(`${label}-${role}`);
       await signInWithMagicLink(page, email);
       // Let the sign-in redirects (callback → /app → /onboarding → step 1) settle.
@@ -32,7 +37,7 @@ export function liveBusinesses() {
       fixtures.push(fixture);
       await db
         .update(schema.businesses)
-        .set({ onboardedAt: new Date(), setupStep: 4 })
+        .set({ onboardedAt: new Date(), setupStep: 4, plan })
         .where(eq(schema.businesses.id, fixture.business.id));
       const [user] = await db.execute<{ id: string }>(
         sql`select id from auth.users where email = ${email}`,
