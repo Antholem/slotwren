@@ -38,6 +38,7 @@ export const getEmailBusiness = adminQuery(
     address: string | null;
     logoUrl: string | null;
     timezone: string;
+    isDemo: boolean;
   } | null> => {
     const [row] = await db
       .select({
@@ -46,6 +47,7 @@ export const getEmailBusiness = adminQuery(
         address: businesses.address,
         logoUrl: businesses.logoUrl,
         timezone: businesses.timezone,
+        isDemo: businesses.isDemo,
       })
       .from(businesses)
       .where(eq(businesses.id, businessId));

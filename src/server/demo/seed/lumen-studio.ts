@@ -156,7 +156,7 @@ export type TimeOffRule = {
 export const TIME_OFF: TimeOffRule[] = [
   { staff: "aiko", reason: "Training", days: 1, when: "next-friday-after-a-week" },
   { staff: "aiko", reason: "Holiday", days: 3, when: "christmas" }, // 24–26 Dec
-  { staff: "jonah", reason: "Family visit", days: 2, when: 18 },
+  { staff: "jonah", reason: "Family visit", days: 2, when: 10 },
 ];
 
 export const FAQS: { question: string; answer: string }[] = [
@@ -256,6 +256,6 @@ export const CUSTOMERS: {
 export const PAST_BOOKING_TARGET = 120;
 export const UPCOMING_BOOKING_TARGET = 30;
 /** Past bookings spread over this many days before today. */
-export const PAST_WINDOW_DAYS = 56;
+export const PAST_WINDOW_DAYS = 28;
 /** Upcoming bookings spread over this many days from today. */
-export const UPCOMING_WINDOW_DAYS = 21;
+export const UPCOMING_WINDOW_DAYS = 14;

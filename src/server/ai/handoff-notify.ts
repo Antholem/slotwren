@@ -48,6 +48,7 @@ export async function emailOwnersAboutHandoff(notice: HandoffNotice): Promise<Ha
       to,
       subject: `Question for the team from ${notice.name}`,
       replyTo: notice.email,
+      logOnly: business.isDemo,
       react: AiHandoffQuestionEmail({
         business: {
           name: business.name,

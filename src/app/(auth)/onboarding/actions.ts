@@ -11,6 +11,7 @@ import { firstServiceSchemaFor } from "@/lib/validation/services";
 import { requireUser, rlsClaimsFor } from "@/server/auth/session";
 import { isOwnLogoUrl, removeUnusedLogos } from "@/server/catalog/logo";
 import { isUniqueViolation } from "@/server/db/errors";
+import { isDemoAccount } from "@/server/demo/guard";
 import {
   getSetupState,
   isSlugAvailable,
@@ -34,8 +35,10 @@ type Intent = z.infer<typeof intentSchema>;
 type StepResult = Result<never, "invalid_input" | "slug_taken">;
 
 async function signedIn() {
-  const user = await requireUser();
-  return rlsClaimsFor(user);
+  const claims = rlsClaimsFor(await requireUser());
+  // The shared demo account never creates businesses of its own.
+  if (isDemoAccount(claims)) redirect("/app");
+  return claims;
 }
 
 /**

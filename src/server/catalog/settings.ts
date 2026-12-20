@@ -7,6 +7,7 @@ import { err, ok, type Result } from "@/lib/result";
 import { businessSettingsSchema } from "@/lib/validation/settings";
 import { isUniqueViolation } from "@/server/db/errors";
 import { isSlugAvailable } from "@/server/db/queries/onboarding";
+import { demoRefused, inDemo } from "@/server/demo/guard";
 import {
   getBusinessSettings,
   listStaffRanges,
@@ -33,7 +34,8 @@ type SettingsError =
   | "invalid_input"
   | "slug_taken"
   | "hours_off_grid"
-  | "confirm_timezone";
+  | "confirm_timezone"
+  | "demo";
 
 const FORBIDDEN = "Only owners can change business settings. Ask an owner to make this change.";
 export const SLUG_TAKEN = "That link is taken. Try adding your area or a number.";
@@ -68,6 +70,11 @@ export async function saveBusinessSettings(
   if (!current) return err("not_found", "That business no longer exists.");
 
   const slugChanged = values.slug !== current.slug;
+  if (await inDemo(actor)) {
+    if (slugChanged) return demoRefused("slug");
+    if ((values.contactEmail ?? null) !== current.contactEmail) return demoRefused("contactEmail");
+    if ((values.logoUrl ?? null) !== current.logoUrl) return demoRefused("logo");
+  }
   if (slugChanged && !(await isSlugAvailable(actor.claims, values.slug, actor.businessId))) {
     return err("slug_taken", SLUG_TAKEN, { slug: [SLUG_TAKEN] });
   }

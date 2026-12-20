@@ -6,6 +6,7 @@ import { err, ok, type Result } from "@/lib/result";
 import type { Actor } from "@/server/catalog/services";
 import { getBillingAccount } from "@/server/db/queries/billing";
 import { linkStripeCustomer } from "@/server/db/queries/system/billing";
+import { demoRefused } from "@/server/demo/guard";
 
 import { type BillingStripe, getStripe } from "./stripe";
 
@@ -51,9 +52,7 @@ export async function startCheckout(
 
   const account = await getBillingAccount(actor.claims, actor.businessId);
   if (!account) return err("forbidden", FORBIDDEN);
-  if (account.isDemo) {
-    return err("demo", "The demo business is already on Pro, and its billing can't be changed.");
-  }
+  if (account.isDemo) return demoRefused("billing");
   if (account.subscriptionStatus && isLiveStatus(account.subscriptionStatus)) {
     return err("already_pro", "You're already on Pro. Use Manage billing to change it.");
   }
@@ -100,6 +99,7 @@ export async function openBillingPortal(
   if (!stripe) return err("billing_unavailable", UNAVAILABLE);
   const account = await getBillingAccount(actor.claims, actor.businessId);
   if (!account) return err("forbidden", FORBIDDEN);
+  if (account.isDemo) return demoRefused("billing");
   if (!account.stripeCustomerId) {
     return err("no_customer", "There's nothing to manage yet: upgrade to Pro first.");
   }

@@ -1,14 +1,18 @@
 "use server";
 
 import type { Route } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { env } from "@/env";
 import { err, ok, type Result } from "@/lib/result";
+import { setCurrentBusiness } from "@/server/auth/dashboard";
 import { rememberNextPath } from "@/server/auth/next-cookie";
 import { hashToken } from "@/server/booking/tokens";
 import { getInviteRecipient, maskEmail } from "@/server/db/queries/public/invites";
+import { demoSignInToken } from "@/server/demo/sign-in";
+import { clientIp } from "@/server/rate-limit";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
 const callbackUrl = () => new URL("/auth/callback", env.NEXT_PUBLIC_APP_URL).toString();
@@ -89,4 +93,29 @@ export async function signInWithGoogle(formData: FormData) {
   await rememberNextPath(typeof next === "string" ? next : undefined);
   // Google's consent screen: an external URL, so typed routes can't check it.
   redirect(data.url as Route);
+}
+
+/**
+ * "Try the live demo": signs this browser in as the shared demo owner of
+ * Lumen Studio, no email involved (src/server/demo/sign-in.ts), and opens the
+ * dashboard. Rate-limited per IP. Errors come back as a sign-in notice.
+ */
+export async function startDemo() {
+  const link = await demoSignInToken(clientIp(await headers()));
+  if (!link.ok) {
+    redirect(
+      link.error.code === "rate_limited" ? "/sign-in?error=demo_limited" : "/sign-in?error=demo",
+    );
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: link.data.tokenHash,
+    type: "magiclink",
+  });
+  if (error) {
+    console.error("[demo] verifyOtp failed", { status: error.status, code: error.code });
+    redirect("/sign-in?error=demo");
+  }
+  await setCurrentBusiness(link.data.businessId);
+  redirect("/app");
 }

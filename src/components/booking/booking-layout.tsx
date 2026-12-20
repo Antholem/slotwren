@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, CircleCheck, Loader2, MapPin } from "lucide-react";
+import { Check, ChevronLeft, CircleCheck, Info, Loader2, MapPin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -333,6 +333,24 @@ export function OpenToday({ openToday }: { openToday: string | null }) {
       <span aria-hidden className="size-2 rounded-full bg-muted-foreground" />
       Closed today
     </p>
+  );
+}
+
+/**
+ * A Free business has used this month's online bookings: say so before the
+ * customer picks anything (Confirm would refuse anyway).
+ */
+export function BookingsPausedNotice({ message }: { message: string }) {
+  return (
+    <div className="mx-auto w-full max-w-6xl px-5 pt-4 lg:px-6">
+      <p
+        role="status"
+        className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-body-sm text-warning-text"
+      >
+        <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {message}
+      </p>
+    </div>
   );
 }
 

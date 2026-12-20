@@ -328,9 +328,20 @@ pnpm test:e2e --workers=1` (CI also uses one worker; the dev machine stalls Auth
 
 ## Phase 5 notes
 
-- **The nightly demo reset is `pnpm db:seed`'s `main()`** (it deletes and recreates Lumen
-  Studio). It also recreates the five AI receptionist chats (`scripts/seed/ai-conversations.ts`,
-  one per outcome, dated within two weeks of the run), so keep calling the whole seed.
+- **Demo mode** (`docs/demo-setup.md`). The seed lives in `src/server/demo/seed/`
+  (`seedLumenStudio(tx, { now, ownerId })`, no `server-only`: `scripts/seed.ts` imports it).
+  The nightly reset (Inngest cron `demoReset`, 03:00 Asia/Manila), "Reset demo now" (owners in
+  `DEMO_ADMIN_EMAILS`) and the first demo sign-in all run it through
+  `db/queries/system/demo.ts` (tenant lookup kind `demoBusiness`), behind an advisory lock.
+  It deletes and recreates Lumen Studio (bookings over the last 4 weeks and next 2, the five AI
+  chats, Pro, AI on), so keep the whole seed in that one function.
+- **Demo guardrails are server-side** (`server/demo/guard.ts`): `inDemo(actor)` reads
+  `is_demo` from the database; `isDemoAccount(claims)` is the shared demo owner. A new action
+  that could break the demo for the next visitor, reach a real person or leave the demo must
+  refuse with `demoRefused(...)` (code `demo`) and get a case in `tests/integration/demo.test.ts`.
+  Demo emails pass `logOnly` to `sendEmail` (only a visitor's own booking confirmation is
+  sent); its AI has its own daily cap (`ai:calls:demo`). The sign-in is server-side (admin
+  `generateLink` + `verifyOtp`), 10 an hour per IP.
 - **The Stripe webhook must never downgrade a business that has no Stripe subscription.**
   `plan` is a plain column: the demo business (Lumen Studio, `is_demo`) is Pro by seed, with
   no Stripe customer, and its AI receptionist needs Pro. Only a business with a subscription

@@ -34,6 +34,7 @@ const data: BookingPageData = {
     currency: "USD",
     cancellationWindowHours: 24,
     maxDaysAhead: 60,
+    poweredBy: true,
     openingHours: [],
   },
   services: [

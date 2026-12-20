@@ -41,7 +41,10 @@ export type TenantLookupKind =
   | "byInviteTokenHash"
   | "byStripeCustomerId"
   // The transcript retention job: which businesses have transcripts to delete.
-  | "withExpiredTranscripts";
+  | "withExpiredTranscripts"
+  // The shared demo (is_demo, Lumen Studio): its id for the demo sign-in, and
+  // the nightly reset that deletes and recreates it (src/server/demo/reset.ts).
+  | "demoBusiness";
 
 export function tenantLookup<Args, Result>(
   _kind: TenantLookupKind,

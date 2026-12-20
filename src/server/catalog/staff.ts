@@ -30,6 +30,7 @@ import {
   rotateInvite,
   updateStaff,
 } from "@/server/db/queries/staff";
+import { demoRefused, inDemo, isDemoAccount } from "@/server/demo/guard";
 import { sendEmail } from "@/server/email/send";
 
 import type { Actor } from "./services";
@@ -84,7 +85,7 @@ export async function saveStaff(
 ): Promise<
   Result<
     { id: string },
-    "forbidden" | "invalid_input" | "invalid_services" | "not_found" | "plan_limit"
+    "forbidden" | "invalid_input" | "invalid_services" | "not_found" | "plan_limit" | "demo"
   >
 > {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
@@ -93,6 +94,8 @@ export async function saveStaff(
   const parsed = staffFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (parsed.data.active && !(await seatAvailable(actor, staffId))) return staffLimit();
+  if (staffId && !parsed.data.active && (await inDemo(actor)))
+    return demoRefused("deactivateStaff");
 
   try {
     if (staffId) {
@@ -117,7 +120,8 @@ type InviteError =
   | "not_found"
   | "already_on_team"
   | "already_invited"
-  | "plan_limit";
+  | "plan_limit"
+  | "demo";
 
 function newInvite() {
   const token = generateToken();
@@ -162,6 +166,7 @@ export async function inviteStaff(
   input: unknown,
 ): Promise<Result<InviteSent, InviteError>> {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
+  if (await inDemo(actor)) return demoRefused("invite");
   const parsed = inviteFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const values = parsed.data;
@@ -196,6 +201,7 @@ export async function inviteExistingStaff(
 ): Promise<Result<InviteSent, InviteError>> {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
   if (!idSchema.safeParse(staffId).success) return err("not_found", NOT_FOUND);
+  if (await inDemo(actor)) return demoRefused("invite");
   const parsed = inviteExistingSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { email } = parsed.data;
@@ -235,9 +241,10 @@ export async function inviteExistingStaff(
 export async function resendInvite(
   actor: StaffActor,
   inviteId: string,
-): Promise<Result<InviteSent, "forbidden" | "not_found">> {
+): Promise<Result<InviteSent, "forbidden" | "not_found" | "demo">> {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
   if (!idSchema.safeParse(inviteId).success) return err("not_found", NOT_FOUND);
+  if (await inDemo(actor)) return demoRefused("invite");
   const invite = newInvite();
   const rotated = await rotateInvite(actor.claims, actor.businessId, inviteId, invite);
   if (!rotated) return err("not_found", NOT_FOUND);
@@ -277,7 +284,7 @@ const ACCEPT_MESSAGES: Record<Exclude<AcceptOutcome, "accepted" | "already_membe
 
 type AcceptResult = Result<
   { businessId: string },
-  Exclude<AcceptOutcome, "accepted" | "already_member">
+  Exclude<AcceptOutcome, "accepted" | "already_member"> | "demo"
 >;
 
 function acceptResult({
@@ -296,6 +303,7 @@ function acceptResult({
 
 /** Accept an invite from its link, as the signed-in user (private.accept_staff_invite). */
 export async function acceptInvite(claims: RlsClaims, token: unknown): Promise<AcceptResult> {
+  if (isDemoAccount(claims)) return demoRefused("invitation");
   const parsed = z.string().min(20).max(200).safeParse(token);
   if (!parsed.success) return err("invalid", ACCEPT_MESSAGES.invalid);
   return acceptResult(await acceptInviteRow(claims, parsed.data));
@@ -307,6 +315,7 @@ export async function acceptInvite(claims: RlsClaims, token: unknown): Promise<A
  * way (private.accept_my_staff_invite).
  */
 export async function acceptMyInvite(claims: RlsClaims, inviteId: unknown): Promise<AcceptResult> {
+  if (isDemoAccount(claims)) return demoRefused("invitation");
   const parsed = idSchema.safeParse(inviteId);
   if (!parsed.success) return err("invalid", ACCEPT_MESSAGES.invalid);
   return acceptResult(await acceptMyInviteRow(claims, parsed.data));

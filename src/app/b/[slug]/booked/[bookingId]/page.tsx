@@ -210,7 +210,7 @@ async function Booked({ params, searchParams }: PageProps<"/b/[slug]/booked/[boo
           </>
         )}
       </main>
-      <PoweredBy />
+      {business.poweredBy && <PoweredBy />}
     </div>
   );
 }

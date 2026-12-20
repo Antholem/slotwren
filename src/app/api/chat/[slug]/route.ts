@@ -282,7 +282,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/chat
   if (first === "unavailable") return refuse(503, "ai_unavailable", UNAVAILABLE_MESSAGE);
   let reserved = perCall;
   // The shared cap (and this business's share of it): this takes the turn's first call.
-  if (!(await allowModelCall(businessId))) {
+  if (!(await allowModelCall(businessId, { demo: budget.demo }))) {
     await releaseTokens(businessId, reserved);
     return refuse(503, "ai_unavailable", UNAVAILABLE_MESSAGE);
   }
@@ -365,7 +365,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/chat
       if (conversationTokens + spent + perCall <= CONVERSATION_TOKEN_LIMIT) {
         if ((await reserveTokens(businessId, perCall, budget)) === "reserved") {
           reserved += perCall;
-          if (await allowModelCall(businessId)) return false;
+          if (await allowModelCall(businessId, { demo: budget.demo })) return false;
         }
       }
       capped = true;

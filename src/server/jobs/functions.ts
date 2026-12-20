@@ -3,6 +3,7 @@ import "server-only";
 import { purgeExpiredTranscripts } from "@/server/ai/retention";
 import { sendCancellationEmail } from "@/server/booking/cancellation-emails";
 import { sendReminder } from "@/server/booking/reminders";
+import { resetDemo } from "@/server/demo/reset";
 
 import {
   CANCELLATION_EMAILS_EVENT,
@@ -76,4 +77,21 @@ export const transcriptRetention = inngest.createFunction(
   async ({ step }) => step.run("delete-expired-transcripts", () => purgeExpiredTranscripts()),
 );
 
-export const functions = [bookingReminder, cancellationEmails, transcriptRetention];
+/**
+ * Every night at 03:00 in Manila (Lumen Studio's timezone): recreate the demo
+ * business relative to now, removing everything visitors added
+ * (src/server/demo/reset.ts). Its first run creates the demo on a new database.
+ */
+export const demoReset = inngest.createFunction(
+  {
+    id: "demo-nightly-reset",
+    name: "Demo nightly reset",
+    triggers: [{ cron: "TZ=Asia/Manila 0 3 * * *" }],
+    retries: 3,
+    // One reset at a time, even if a retry overlaps the next run.
+    concurrency: { limit: 1 },
+  },
+  async ({ step }) => step.run("reseed-lumen-studio", () => resetDemo()),
+);
+
+export const functions = [bookingReminder, cancellationEmails, transcriptRetention, demoReset];

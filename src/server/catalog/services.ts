@@ -13,6 +13,7 @@ import {
   staffBelongToBusiness,
   updateService,
 } from "@/server/db/queries/services";
+import { demoRefused, inDemo } from "@/server/demo/guard";
 
 /*
  * What the Services page's server actions do, minus reading the session:
@@ -77,9 +78,10 @@ export async function saveService(
 export async function removeService(
   actor: Actor,
   serviceId: string,
-): Promise<Result<{ outcome: "deleted" | "archived" }, "forbidden" | "not_found">> {
+): Promise<Result<{ outcome: "deleted" | "archived" }, "forbidden" | "not_found" | "demo">> {
   if (actor.role !== "owner") return err("forbidden", FORBIDDEN);
   if (!idSchema.safeParse(serviceId).success) return err("not_found", NOT_FOUND);
+  if (await inDemo(actor)) return demoRefused("removeService");
   const outcome = await removeServiceRow(actor.claims, actor.businessId, serviceId);
   return outcome === "not_found" ? err("not_found", NOT_FOUND) : ok({ outcome });
 }

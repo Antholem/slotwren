@@ -82,6 +82,8 @@ export type BookingSummary = {
   businessAddress: string | null;
   businessLogoUrl: string | null;
   businessContactEmail: string | null;
+  /** The shared demo business: its emails are logged, not sent (except a visitor's own booking). */
+  businessIsDemo: boolean;
   businessCurrency: string;
   cancellationWindowHours: number;
   /** settings.notifications.ownerNewBookingEmail; on unless turned off. */
@@ -502,6 +504,7 @@ export function bookingStore(tx: Transaction, businessId: string) {
           businessAddress: businesses.address,
           businessLogoUrl: businesses.logoUrl,
           businessContactEmail: businesses.contactEmail,
+          businessIsDemo: businesses.isDemo,
           businessCurrency: businesses.currency,
           cancellationWindowHours: businesses.cancellationWindowHours,
           ownerNewBookingEmail: sql<boolean>`coalesce((${businesses.settings} -> 'notifications' ->> 'ownerNewBookingEmail')::boolean, true)`,

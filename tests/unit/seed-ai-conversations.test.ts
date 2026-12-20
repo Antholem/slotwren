@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { seedAiConversations } from "../../scripts/seed/ai-conversations";
-import { generateLumenData } from "../../scripts/seed/generate";
-import { CUSTOMERS } from "../../scripts/seed/lumen-studio";
+import { seedAiConversations } from "../../src/server/demo/seed/ai-conversations";
+import { generateLumenData } from "../../src/server/demo/seed/generate";
+import { CUSTOMERS } from "../../src/server/demo/seed/lumen-studio";
 import { BOOKING_CODE_PATTERN } from "@/server/booking/codes";
 
 const DAY = 86_400_000;

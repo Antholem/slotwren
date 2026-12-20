@@ -9,6 +9,7 @@ import { findBookingByManageToken } from "@/server/db/queries/public/bookings";
 import { getEmbedSettings } from "@/server/db/queries/public/embed";
 import { getPublicBusinessBySlug } from "@/server/db/queries/public/business";
 import { hashToken } from "@/server/booking/tokens";
+import { isDemoAccount } from "@/server/demo/guard";
 import { redirectWithSession, updateSession } from "@/server/supabase/proxy";
 
 /**
@@ -42,6 +43,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAppPath(pathname)) return readyGate(request, response, claims);
+  // The shared demo account stays in the demo: no new businesses (actions refuse too).
+  if (isDemoAccount(claims)) return redirectWithSession(request, response, "/app");
   // Onboarding (a first business, or another one): check again next time.
   if (request.cookies.has(READY_COOKIE)) response.cookies.delete(READY_COOKIE);
   return response;

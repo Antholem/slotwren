@@ -6,7 +6,7 @@ import { Resend } from "resend";
 import { env } from "@/env";
 
 export type SendResult =
-  { delivered: true } | { delivered: false; reason: "not_configured" | "failed" };
+  { delivered: true } | { delivered: false; reason: "not_configured" | "demo" | "failed" };
 
 export type EmailAttachment = { filename: string; content: string; contentType: string };
 
@@ -43,6 +43,7 @@ export async function sendEmail({
   fromName,
   replyTo,
   attachments,
+  logOnly = false,
 }: {
   to: string | string[];
   subject: string;
@@ -54,8 +55,13 @@ export async function sendEmail({
   /** Where replies go: the business, not Slotwren. */
   replyTo?: string | string[] | null;
   attachments?: EmailAttachment[];
+  /**
+   * Log instead of sending, even with Resend configured: the demo business's
+   * emails (its addresses are shared, invented or typed by any visitor).
+   */
+  logOnly?: boolean;
 }): Promise<SendResult> {
-  if (!env.RESEND_API_KEY) {
+  if (!env.RESEND_API_KEY || logOnly) {
     const details =
       env.NODE_ENV === "development"
         ? [
@@ -64,10 +70,9 @@ export async function sendEmail({
             ...(attachments ?? []).map((a) => `Attachment: ${a.filename}`),
           ]
         : [];
-    console.info(
-      [`[email] RESEND_API_KEY not set; not sending "${subject}".`, ...details].join("\n  "),
-    );
-    return { delivered: false, reason: "not_configured" };
+    const why = logOnly ? "demo business" : "RESEND_API_KEY not set";
+    console.info([`[email] ${why}; not sending "${subject}".`, ...details].join("\n  "));
+    return { delivered: false, reason: logOnly ? "demo" : "not_configured" };
   }
 
   client ??= new Resend(env.RESEND_API_KEY);

@@ -19,6 +19,8 @@ export type MemberBusiness = {
   /** settings.openingHours; null if the business never set them. */
   openingHours: OpeningRange[] | null;
   role: "owner" | "staff";
+  /** The shared demo (Lumen Studio): the dashboard shows the demo banner. */
+  isDemo: boolean;
 };
 
 export type DashboardMember = {
@@ -46,6 +48,7 @@ export async function getDashboardMember(claims: RlsClaims): Promise<DashboardMe
         slotIntervalMin: businesses.slotIntervalMin,
         openingHours: sql<OpeningRange[] | null>`${businesses.settings} -> 'openingHours'`,
         role: memberships.role,
+        isDemo: businesses.isDemo,
         profileName: profiles.fullName,
       })
       .from(memberships)

@@ -242,7 +242,7 @@ async function Manage({ params, searchParams }: PageProps<"/m/[token]">) {
         {state.step !== "view" && canChange && <h1 className="sr-only">Reschedule your booking</h1>}
         {body}
       </main>
-      <PoweredBy />
+      {business.poweredBy && <PoweredBy />}
     </div>
   );
 }

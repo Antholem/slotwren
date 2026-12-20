@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { DemoButton } from "@/components/shared/demo-button";
 import { Logo } from "@/components/shared/logo";
 import { isGoogleSignInEnabled } from "@/server/auth/providers";
 import { hashToken } from "@/server/booking/tokens";
 import { getInvitePreview } from "@/server/db/queries/public/invites";
 
+import { startDemo } from "../actions";
 import { type SignInNotice, SignInForm, SignInFormSkeleton } from "./sign-in-form";
 
 export const metadata: Metadata = {
@@ -23,6 +25,14 @@ const NOTICES: Record<string, SignInNotice> = {
     tone: "error",
     message: "Google sign-in isn't available right now. Use an email link instead.",
   },
+  demo: {
+    tone: "error",
+    message: "The demo isn't available right now. Please try again in a minute.",
+  },
+  demo_limited: {
+    tone: "error",
+    message: "You've opened the demo a lot in the last hour. Please try again later.",
+  },
 };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
@@ -34,6 +44,18 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
           <SignIn searchParams={searchParams} />
         </Suspense>
       </div>
+      <section
+        aria-labelledby="demo-heading"
+        className="mt-6 w-full max-w-sm rounded-xl border bg-card p-6 text-center shadow-sm"
+      >
+        <h2 id="demo-heading" className="text-label">
+          Just looking?
+        </h2>
+        <p className="mt-1 text-body-sm text-muted-foreground">
+          Explore Lumen Studio, a demo salon, as its owner. No sign-up; the data resets nightly.
+        </p>
+        <DemoButton action={startDemo} className="mt-4" />
+      </section>
     </main>
   );
 }

@@ -19,6 +19,8 @@ export type BudgetBusiness = {
   brandColor: string;
   address: string | null;
   logoUrl: string | null;
+  /** The shared demo: its own, smaller daily cap; owner emails are logged only. */
+  isDemo: boolean;
 };
 
 export const getBudget = adminQuery(
@@ -31,6 +33,7 @@ export const getBudget = adminQuery(
         brandColor: businesses.brandColor,
         address: businesses.address,
         logoUrl: businesses.logoUrl,
+        isDemo: businesses.isDemo,
       })
       .from(businesses)
       .where(eq(businesses.id, businessId));
