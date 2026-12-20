@@ -23,7 +23,7 @@ import { withRls } from "@/server/db/client";
 import { getDashboardMember } from "@/server/db/queries/dashboard";
 import * as schema from "@/server/db/schema";
 import { isDemoAccount } from "@/server/demo/guard";
-import { canResetDemo, resetDemo, resetDemoNow } from "@/server/demo/reset";
+import { canResetDemo, ensureDemoBusiness, resetDemo, resetDemoNow } from "@/server/demo/reset";
 import { BUSINESS, DEMO_OWNER } from "@/server/demo/seed/lumen-studio";
 import { demoSignInToken } from "@/server/demo/sign-in";
 
@@ -406,6 +406,21 @@ describe("demo mode", () => {
     it("a normal owner is never treated as the demo", async () => {
       const owner = await users.create("demo-check-owner");
       expect(isDemoAccount(owner)).toBe(false);
+    });
+  });
+
+  describe("a new database", () => {
+    it("the first visitors create the demo once, even when two click at the same moment", async () => {
+      await db.delete(schema.businesses).where(eq(schema.businesses.slug, BUSINESS.slug));
+      const [first, second] = await Promise.all([ensureDemoBusiness(), ensureDemoBusiness()]);
+      expect(first).toBe(second);
+      const demos = await db
+        .select({ id: schema.businesses.id })
+        .from(schema.businesses)
+        .where(eq(schema.businesses.slug, BUSINESS.slug));
+      expect(demos).toEqual([{ id: first }]);
+      expect(await ensureDemoBusiness()).toBe(first);
+      demoId = first;
     });
   });
 });

@@ -34,7 +34,7 @@ const RESET_LOCK = "slotwren:demo-reset";
 
 /** Hold the demo reset lock until the transaction ends (re-entrant). */
 export async function lockDemoReset(tx: Transaction): Promise<void> {
-  await lockDemoReset(tx);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${RESET_LOCK}, 0))`);
 }
 
 export type SeedSummary = {
@@ -95,7 +95,7 @@ export async function seedLumenStudio(
   { now, ownerId }: { now: Date; ownerId: string },
 ): Promise<SeedSummary> {
   const generated = generateLumenData({ now });
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${RESET_LOCK}, 0))`);
+  await lockDemoReset(tx);
 
   await tx.delete(schema.businesses).where(eq(schema.businesses.slug, BUSINESS.slug));
 
