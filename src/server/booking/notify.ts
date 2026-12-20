@@ -22,7 +22,8 @@ import { type EmailAttachment, sendEmail } from "@/server/email/send";
  * owner's "new booking". A booking never fails because email did: every
  * function here catches, logs and reports whether the customer's email went.
  * Times are on the customer's clock (their timezone at booking time), the
- * owner's on the business's.
+ * owner's on the business's. The demo business's emails are logged, never
+ * sent, except the confirmation of a booking a visitor made themselves.
  */
 
 const absolute = (path: string) => new URL(path, env.NEXT_PUBLIC_APP_URL).toString();
@@ -147,6 +148,8 @@ export async function notifyBookingCreated(
       fromName: s.businessName,
       replyTo,
       attachments: [cal.attachment],
+      // Demo: a visitor booking on the page (or widget, or chat) gets their own confirmation.
+      logOnly: s.businessIsDemo && s.source === "manual",
       react: BookingConfirmedEmail({
         ...data(s, zoneOf(s), replyTo !== null),
         manageUrl: manageUrl(manageToken),
@@ -171,6 +174,7 @@ export async function notifyBookingCreated(
             to,
             subject: `New booking: ${s.customerName}, ${s.serviceName} ${short(s, zone)}`,
             replyTo: s.customerEmail,
+            logOnly: s.businessIsDemo,
             react: OwnerNewBookingEmail({
               business: data(s, zone).business,
               customer: { name: s.customerName, email: s.customerEmail, phone: s.customerPhone },
@@ -221,6 +225,7 @@ export async function notifyBookingRescheduled(
       fromName: s.businessName,
       replyTo,
       attachments: [cal.attachment],
+      logOnly: s.businessIsDemo,
       react: BookingRescheduledEmail({
         ...data(s, zoneOf(s), replyTo !== null),
         previous: sameTime ? null : formatInZone(previousStart, zoneOf(s), "EEE d MMM, HH:mm"),
@@ -248,6 +253,7 @@ export async function notifyBookingCancelled(
       subject: `Cancelled: ${s.serviceName}, ${short(s)}`,
       fromName: s.businessName,
       replyTo,
+      logOnly: s.businessIsDemo,
       react: BookingCancelledEmail({
         ...data(s, zoneOf(s), replyTo !== null),
         byBusiness,
@@ -275,6 +281,7 @@ export async function notifyBookingReminder(
       subject: `${dayWord} at ${formatInZone(s.startsAt, zone, "HH:mm")}: ${s.serviceName} with ${s.staffName}`,
       fromName: s.businessName,
       replyTo,
+      logOnly: s.businessIsDemo,
       react: BookingReminderEmail({
         ...data(s, zoneOf(s), replyTo !== null),
         dayWord,

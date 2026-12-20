@@ -14,6 +14,7 @@ import {
   setAiEnabled,
   updateFaq,
 } from "@/server/db/queries/ai";
+import { demoRefused, inDemo } from "@/server/demo/guard";
 
 /*
  * The AI receptionist page's server actions, minus reading the session:
@@ -94,9 +95,10 @@ export async function saveFaq(
 export async function removeFaq(
   actor: Actor,
   faqId: string,
-): Promise<Result<null, "forbidden" | "not_found">> {
+): Promise<Result<null, "forbidden" | "not_found" | "demo">> {
   return asOwner(actor, async () => {
     if (!idSchema.safeParse(faqId).success) return err("not_found", FAQ_GONE);
+    if (await inDemo(actor)) return demoRefused("removeFaq");
     return (await deleteFaq(actor.claims, actor.businessId, faqId))
       ? ok(null)
       : err("not_found", FAQ_GONE);
@@ -126,9 +128,10 @@ export async function orderFaqs(
 export async function switchAi(
   actor: Actor & { plan: "free" | "pro" },
   enabled: unknown,
-): Promise<Result<{ enabled: boolean }, "forbidden" | "invalid_input" | "needs_pro">> {
+): Promise<Result<{ enabled: boolean }, "forbidden" | "invalid_input" | "needs_pro" | "demo">> {
   return asOwner(actor, async () => {
     if (typeof enabled !== "boolean") return err("invalid_input", "Choose on or off.");
+    if (!enabled && (await inDemo(actor))) return demoRefused("aiOff");
     if (enabled && actor.plan !== "pro") {
       return err("needs_pro", "The AI receptionist is part of the Pro plan.");
     }

@@ -3,13 +3,16 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PageBody } from "@/components/dashboard/page-header";
+import { ResetDemoCard } from "@/components/settings/reset-demo";
 import { SettingsHeader } from "@/components/settings/settings-header";
 import { bookingHost } from "@/lib/booking-link";
 import { CURRENCIES, currencyLabel } from "@/lib/money";
 import { listTimeZones, timeZoneLabel } from "@/lib/timezones";
 import { getDashboardContext } from "@/server/auth/dashboard";
 import { countUpcoming, getBusinessSettings, listStaffRanges } from "@/server/db/queries/settings";
+import { canResetDemo } from "@/server/demo/reset";
 
+import { resetDemoAction } from "./actions";
 import { BusinessForm } from "./business-form";
 import { BusinessSummary } from "./business-summary";
 
@@ -30,7 +33,7 @@ export default function BusinessSettingsPage() {
 
 async function BusinessSettings() {
   await connection(); // counts "upcoming" bookings and time off
-  const { claims, business, role } = await getDashboardContext();
+  const { claims, business, role, user } = await getDashboardContext();
   const settings = await getBusinessSettings(claims, business.id);
   // The business was just deleted or left: the dashboard error state offers a retry.
   if (!settings) throw new Error("Business settings not found");
@@ -43,16 +46,25 @@ async function BusinessSettings() {
     countUpcoming(claims, business.id, now),
   ]);
   return (
-    <BusinessForm
-      settings={settings}
-      staffRanges={staffRanges}
-      upcoming={upcoming}
-      now={now.toISOString()}
-      host={bookingHost()}
-      // Labelled once on the server: Node and browsers format offsets differently.
-      timeZones={listTimeZones().map((zone) => ({ value: zone, label: timeZoneLabel(zone) }))}
-      currencies={CURRENCIES.map((code) => ({ value: code, label: currencyLabel(code) }))}
-    />
+    <>
+      {business.isDemo && (
+        <p className="rounded-xl border bg-card p-5 text-body">
+          In the demo, Lumen Studio&rsquo;s booking link, contact email and logo stay as they are.
+          Everything else here is yours to try.
+        </p>
+      )}
+      <BusinessForm
+        settings={settings}
+        staffRanges={staffRanges}
+        upcoming={upcoming}
+        now={now.toISOString()}
+        host={bookingHost()}
+        // Labelled once on the server: Node and browsers format offsets differently.
+        timeZones={listTimeZones().map((zone) => ({ value: zone, label: timeZoneLabel(zone) }))}
+        currencies={CURRENCIES.map((code) => ({ value: code, label: currencyLabel(code) }))}
+      />
+      {canResetDemo(user.email) && <ResetDemoCard reset={resetDemoAction} />}
+    </>
   );
 }
 

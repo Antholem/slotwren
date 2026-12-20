@@ -56,6 +56,9 @@ const serverSchema = z
     // The share of that cap one business may use a day (0–1], so one busy (or
     // attacked) business can't switch the AI off for everyone.
     AI_BUSINESS_CALL_SHARE: z.coerce.number().gt(0).max(1).default(0.25),
+    // The demo business's own daily model calls (inside the business share above):
+    // every visitor tries the AI there, so it gets a smaller, separate cap.
+    AI_DEMO_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(100_000).default(60),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
 
@@ -79,6 +82,9 @@ const serverSchema = z
     // Rate limiting
     UPSTASH_REDIS_REST_URL: requireFeatureKeys ? z.url() : z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: featureKey(),
+
+    // Demo: sign-in emails allowed to press "Reset demo now" (comma-separated). Unset: nobody.
+    DEMO_ADMIN_EMAILS: z.string().min(1).optional(),
 
     // Monitoring
     SENTRY_DSN: z.url().optional(),

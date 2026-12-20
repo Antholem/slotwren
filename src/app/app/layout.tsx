@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppToaster } from "@/components/dashboard/app-toaster";
+import { DemoBanner } from "@/components/dashboard/demo-banner";
 import { LiveBookings } from "@/components/dashboard/live-bookings";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { TopBar, TopBarSkeleton } from "@/components/dashboard/top-bar";
@@ -20,6 +21,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-dvh flex-1 bg-background">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
+        <Suspense fallback={null}>
+          <DashboardDemoBanner />
+        </Suspense>
         {/* Its own error boundary: a failed session lookup leaves a plain bar,
             and the page's error state (app/error.tsx) renders below it. */}
         <TopBarBoundary>
@@ -32,6 +36,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/app">) {
       <AppToaster />
     </div>
   );
+}
+
+/** The shared demo business: say so on every page. */
+async function DashboardDemoBanner() {
+  const { business } = await getDashboardContext().catch(() => ({ business: null }));
+  return business?.isDemo ? <DemoBanner /> : null;
 }
 
 async function DashboardTopBar() {

@@ -44,6 +44,10 @@ export const LIMITS = {
     limit: Math.max(1, Math.ceil(env.AI_DAILY_MODEL_CALL_CAP * env.AI_BUSINESS_CALL_SHARE)),
     windowSec: 86_400,
   },
+  // The demo business's own, smaller daily cap: every visitor tries the AI there.
+  "ai:calls:demo": { limit: env.AI_DEMO_DAILY_CALL_CAP, windowSec: 86_400 },
+  // "Try the live demo": each click signs in once; a few retries are plenty.
+  "demo:ip": { limit: 10, windowSec: 3_600 },
   // "Message the team": a person might send one or two; more is spam. Its own
   // bucket per business, so hand-off spam can't use up the booking limits.
   "handoff:business": { limit: 30, windowSec: 600 },
@@ -159,6 +163,9 @@ export const RATE_LIMIT_MESSAGES = {
     "You've started a lot of chats today. You can still book on this page, or chat again tomorrow.",
   "ai:calls": "The assistant isn't available right now. You can still book on this page.",
   "ai:calls:business": "The assistant isn't available right now. You can still book on this page.",
+  "ai:calls:demo":
+    "The demo's assistant has had a busy day and is resting until tomorrow. You can still book on this page.",
+  "demo:ip": "You've opened the demo a lot in the last hour. Please try again later.",
   "handoff:business":
     "The team is getting a lot of questions right now. Try again in a few minutes.",
   "handoff:ip": "You've sent a few questions already. Try again in an hour.",

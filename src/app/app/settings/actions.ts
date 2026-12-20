@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { getDashboardContext } from "@/server/auth/dashboard";
 import type { Actor } from "@/server/catalog/services";
 import { checkSettingsSlug, saveBusinessSettings } from "@/server/catalog/settings";
+import { resetDemoNow } from "@/server/demo/reset";
 
 /*
  * Settings → Business actions: resolve who is acting from the session (never
@@ -25,4 +26,10 @@ export async function saveBusinessSettingsAction(input: unknown) {
 
 export async function checkSettingsSlugAction(slug: string) {
   return checkSettingsSlug(await actor(), slug);
+}
+
+/** Owners listed in DEMO_ADMIN_EMAILS: reset the shared demo now. */
+export async function resetDemoAction() {
+  const { role, user } = await getDashboardContext();
+  return resetDemoNow({ role, email: user.email });
 }

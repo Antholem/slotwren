@@ -15,7 +15,12 @@ import {
 } from "@/server/db/queries/public/ai-guardrails";
 import { getOwnerEmails } from "@/server/db/queries/system/owners";
 import { sendEmail } from "@/server/email/send";
-import { adjustCounter, limitAll, sharedStoreConfigured } from "@/server/rate-limit";
+import {
+  adjustCounter,
+  type LimitName,
+  limitAll,
+  sharedStoreConfigured,
+} from "@/server/rate-limit";
 
 /*
  * The AI receptionist's guardrails, checked before any model call
@@ -25,7 +30,14 @@ import { adjustCounter, limitAll, sharedStoreConfigured } from "@/server/rate-li
  * "too many requests" apart from a bug, and logging errors without content.
  */
 
-export type BudgetCheck = { state: BudgetState; used: number; budget: number; period: string };
+export type BudgetCheck = {
+  state: BudgetState;
+  used: number;
+  budget: number;
+  period: string;
+  /** The shared demo business: allowModelCall() also takes from its own daily cap. */
+  demo: boolean;
+};
 
 const percent = (used: number, budget: number) =>
   budget > 0 ? Math.min(100, Math.floor((used / budget) * 100)) : 100;
@@ -57,13 +69,14 @@ async function emailOwners(
       dashboardUrl: new URL("/app/ai", env.NEXT_PUBLIC_APP_URL).toString(),
     }),
     logLines: [`AI budget warning for the owners of ${business.name}`],
+    logOnly: business.isDemo,
   });
 }
 
 /** Where the business stands this month; records events (and emails once) as thresholds pass. */
 export async function checkBudget(businessId: string, now = new Date()): Promise<BudgetCheck> {
   const business = await getBudget({ businessId });
-  if (!business) return { state: "exhausted", used: 0, budget: 0, period: "" };
+  if (!business) return { state: "exhausted", used: 0, budget: 0, period: "", demo: false };
   const { start, end, period } = monthWindow(now, business.timezone);
   const used = await tokensUsed({ businessId, from: start, to: end });
   const state = budgetState(used, business.budget);
@@ -90,23 +103,27 @@ export async function checkBudget(businessId: string, now = new Date()): Promise
   if (state === "exhausted") {
     await recordGuardrailEvent({ businessId, kind: "budget_exhausted", period, detail: { used } });
   }
-  return { state, used, budget: business.budget, period };
+  return { state, used, budget: business.budget, period, demo: business.isDemo };
 }
 
 /**
  * The shared daily cap: take one model call from it, across every business,
  * and from this business's share of it (a quarter), so one business can't
- * spend everyone's. Called before the first call of a turn and again before
- * each further step. Fails closed: a store error refuses.
+ * spend everyone's. The demo business also takes from its own, smaller daily
+ * cap (AI_DEMO_DAILY_CALL_CAP), checked first. Called before the first call of
+ * a turn and again before each further step. Fails closed: a store error refuses.
  */
-export async function allowModelCall(businessId: string, now = Date.now()): Promise<boolean> {
-  const result = await limitAll(
-    [
-      ["ai:calls:business", businessId],
-      ["ai:calls", "all"],
-    ],
-    now,
-  );
+export async function allowModelCall(
+  businessId: string,
+  { demo = false }: { demo?: boolean } = {},
+  now = Date.now(),
+): Promise<boolean> {
+  const checks: [LimitName, string][] = [
+    ["ai:calls:business", businessId],
+    ["ai:calls", "all"],
+  ];
+  if (demo) checks.unshift(["ai:calls:demo", businessId]);
+  const result = await limitAll(checks, now);
   if (!result.ok) {
     await recordGuardrailEvent({
       businessId,

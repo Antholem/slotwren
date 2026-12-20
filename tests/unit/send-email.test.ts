@@ -106,3 +106,30 @@ describe("sendEmail with Resend", () => {
     expect(await fresh.sendEmail(email)).toEqual({ delivered: false, reason: "failed" });
   });
 });
+
+describe("sendEmail for the demo business", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs instead of sending, even with Resend configured", async () => {
+    vi.resetModules();
+    const send = vi.fn().mockResolvedValue({ error: null });
+    vi.doMock("resend", () => ({
+      Resend: class {
+        emails = { send };
+      },
+    }));
+    const keyed = { ...env, NODE_ENV: "production", RESEND_API_KEY: "re_test" };
+    vi.doMock("@/env", () => ({ env: keyed }));
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const fresh = await import("@/server/email/send");
+
+    expect(await fresh.sendEmail({ ...email, logOnly: true })).toEqual({
+      delivered: false,
+      reason: "demo",
+    });
+    expect(send).not.toHaveBeenCalled();
+    const logged = info.mock.calls.flat().join("\n");
+    expect(logged).toContain("demo business; not sending");
+    expect(logged).not.toContain("secret-token");
+  });
+});
