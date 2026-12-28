@@ -77,6 +77,22 @@ Then check:
 - If Vercel Deployment Protection is on for Production, Inngest can't reach `/api/inngest`.
   Leave Production unprotected, or add Inngest's bypass header.
 
+### "Unauthorized" when syncing
+
+- **Opening `/api/inngest` in a browser answers `{"message":"Unauthorized"}`.** That's
+  expected. In cloud mode the SDK answers only requests signed with the signing key, so
+  this proves the route is up and the proxy isn't in the way (nothing gates `/api`).
+- **"Sync manually" fails with "Unauthorized response from URL"** (Vercel logs:
+  `Signature validation failed` / `Invalid signature`). Inngest signed the sync with a
+  key the deployment doesn't hold, so you're syncing in a different Inngest organization
+  or environment from the one whose key is in Vercel. Option A (the Vercel Marketplace
+  integration) creates its **own** Inngest organization. Open it from Vercel → Integrations
+  → Inngest → **Open in Inngest**, not by signing in at app.inngest.com directly. It
+  syncs on every deploy, so the app is usually listed there already.
+- **Rotating the signing key:** set the old key as `INNGEST_SIGNING_KEY_FALLBACK` and the
+  new one as `INNGEST_SIGNING_KEY`, redeploy, finish the rotation in Inngest, then remove
+  the fallback.
+
 ## Creating the demo on production without waiting
 
 Any one of these works:
