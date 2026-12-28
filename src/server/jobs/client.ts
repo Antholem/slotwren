@@ -17,6 +17,8 @@ export const inngest = new Inngest({
   isDev: env.INNGEST_DEV === "1" && env.VERCEL_ENV !== "production",
   eventKey: env.INNGEST_EVENT_KEY,
   signingKey: env.INNGEST_SIGNING_KEY,
+  // Set only while rotating the key in Inngest: requests signed with either are accepted.
+  signingKeyFallback: env.INNGEST_SIGNING_KEY_FALLBACK,
 });
 
 /** Booking created, moved or cancelled: (re)plan its reminder. */

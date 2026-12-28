@@ -74,6 +74,8 @@ const serverSchema = z
     // Background jobs (the local Inngest dev server needs no keys)
     INNGEST_EVENT_KEY: featureKey(),
     INNGEST_SIGNING_KEY: featureKey(),
+    // Only while rotating the signing key in Inngest: the previous key, still accepted.
+    INNGEST_SIGNING_KEY_FALLBACK: z.string().min(1).optional(),
     // "1" locally: talk to the Inngest dev server (pnpm jobs:dev), no keys needed.
     INNGEST_DEV: z.enum(["0", "1"]).optional(),
     // Set by Vercel on every deploy.
